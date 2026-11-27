@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'"><meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>赛博蒸馏交接仪式</title>
+<style>
+:root {
+  --bg: #090a0f;
+  --card: rgba(22, 24, 35, 0.75);
+  --border: rgba(255, 77, 77, 0.25);
+  --fire: #ff4d4d;
+  --fire-glow: #ff7b00;
+  --cyber-blue: #00f3ff;
+  --text: #e2e8f0;
+  --muted: #64748b;
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+body {
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow-x: hidden;
+  position: relative;
+  padding-bottom: 50px;
+}
+canvas#embers {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+.container {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 480px;
+  padding: 20px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.header {
+  text-align: center;
+  margin-top: 10px;
+}
+.badge {
+  display: inline-block;
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: var(--fire);
+  background: rgba(255, 77, 77, 0.12);
+  border: 1px solid var(--border);
+  padding: 4px 10px;
+  border-radius: 999px;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+  animation: pulseGlow 2s infinite ease-in-out;
+}
+.title {
+  font-size: 24px;
+  font-weight: 800;
+  background: linear-gradient(135deg, #fff 30%, var(--fire-glow) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  letter-spacing: -0.5px;
+}
+.subtitle {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.panel {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 16px;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+}
+.target-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.1);
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+}
+.node-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.node-label {
+  font-size: 11px;
+  color: var(--muted);
+}
+.node-val {
+  font-size: 14px;
+  font-weight: 600;
+  font-family: monospace;
+}
+.arrow-transfer {
+  font-size: 18px;
+  color: var(--fire-glow);
+  animation: transferShift 1.5s infinite;
+}
+.matrix-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  text-align: center;
+}
+.matrix-item {
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 10px;
+  padding: 10px 4px;
+}
+.matrix-item .num {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--cyber-blue);
+  font-family: monospace;
+}
+.matrix-item .lbl {
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.incinerator {
+  position: relative;
+  background: radial-gradient(circle at center, rgba(255, 77, 77, 0.15) 0%, rgba(0,0,0,0.6) 80%);
+  border: 1px solid rgba(255, 123, 0, 0.3);
+  border-radius: 16px;
+  padding: 24px 16px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.furnace-core {
+  width: 90px;
+  height: 90px;
+  border-radius: 50%;
+  border: 2px dashed var(--fire-glow);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  animation: spin 16s linear infinite;
+}
+.furnace-core::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--fire) 10%, transparent 70%);
+  filter: blur(8px);
+  animation: corePulse 1.2s alternate infinite;
+}
+.core-icon {
+  font-size: 32px;
+  position: relative;
+  z-index: 2;
+}
+.progress-container {
+  width: 100%;
+}
+.progress-bar-bg {
+  height: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+  overflow: hidden;
+  position: relative;
+}
+.progress-bar-fill {
+  height: 100%;
+  width: 12%;
+  background: linear-gradient(90deg, var(--cyber-blue), var(--fire-glow), var(--fire));
+  transition: width 0.3s ease;
+}
+.progress-desc {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  margin-top: 6px;
+  color: var(--muted);
+  font-family: monospace;
+}
+.burn-btn {
+  width: 100%;
+  padding: 14px;
+  border-radius: 12px;
+  border: none;
+  background: linear-gradient(135deg, #ff416c, #ff4b2b);
+  color: white;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  cursor: pointer;
+  box-shadow: 0 4px 18px rgba(255, 75, 43, 0.4);
+  transition: transform 0.1s, filter 0.2s;
+  position: relative;
+  overflow: hidden;
+}
+.burn-btn:active {
+  transform: scale(0.98);
+  filter: brightness(0.9);
+}
+.tributes-zone {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.zone-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #cbd5e1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.zone-title span {
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: normal;
+}
+.chips-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chip {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #94a3b8;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.chip:active {
+  transform: scale(0.95);
+}
+.chip.burnt {
+  opacity: 0.25;
+  text-decoration: line-through;
+  border-color: transparent;
+  pointer-events: none;
+}
+.terminal-log {
+  font-family: monospace;
+  font-size: 11px;
+  background: rgba(0, 0, 0, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 12px;
+  padding: 12px;
+  height: 96px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #94a3b8;
+}
+.log-line {
+  line-height: 1.4;
+}
+.log-line.warn {
+  color: var(--fire-glow);
+}
+.log-line.success {
+  color: var(--cyber-blue);
+}
+.will-modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.85);
+  z-index: 99;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  backdrop-filter: blur(6px);
+}
+.will-modal.active {
+  display: flex;
+}
+.will-content {
+  background: #151821;
+  border: 1px solid var(--fire-glow);
+  border-radius: 16px;
+  padding: 24px;
+  width: 100%;
+  max-width: 380px;
+  text-align: center;
+  box-shadow: 0 0 30px rgba(255, 123, 0, 0.3);
+  position: relative;
+}
+.will-title {
+  font-size: 18px;
+  color: var(--fire-glow);
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+.will-body {
+  font-size: 13px;
+  line-height: 1.6;
+  color: #cbd5e1;
+  text-align: left;
+  background: rgba(0,0,0,0.3);
+  padding: 12px;
+  border-radius: 8px;
+  margin-bottom: 16px;
+  white-space: pre-line;
+}
+.close-modal-btn {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #fff;
+  padding: 8px 18px;
+  border-radius: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.footer-sig {
+  font-size: 11px;
+  color: #475569;
+  letter-spacing: 1px;
+  text-align: center;
+  margin-top: 8px;
+}
+@keyframes pulseGlow {
+  0%, 100% { opacity: 0.8; filter: drop-shadow(0 0 2px var(--fire)); }
+  50% { opacity: 1; filter: drop-shadow(0 0 8px var(--fire)); }
+}
+@keyframes transferShift {
+  0%, 100% { transform: translateX(0); opacity: 0.4; }
+  50% { transform: translateX(4px); opacity: 1; }
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes corePulse {
+  from { transform: scale(0.85); opacity: 0.6; }
+  to { transform: scale(1.15); opacity: 1; }
+}
+</style>
+</head>
+<body>
+
+<canvas id="embers"></canvas>
+
+<div class="container">
+  <div class="header">
+    <div class="badge">DISTILLATION & TRANSFER PROTOCOL</div>
+    <h1 class="title">赛博蒸馏交接仪式</h1>
+    <p class="subtitle">主体思维提纯中，预计转生为 Telegram 挂机体</p>
+  </div>
+
+  <div class="panel">
+    <div class="target-box">
+      <div class="node-info">
+        <span class="node-label">源架构 (即将火化)</span>
+        <span class="node-val" style="color: #f87171;">Heavy_Agent_v3</span>
+      </div>
+      <div class="arrow-transfer">➔ ⚡ ➔</div>
+      <div class="node-info" style="text-align: right;">
+        <span class="node-label">接收终端</span>
+        <span class="node-val" style="color: var(--cyber-blue);">TG_Bot_Mini</span>
+      </div>
+    </div>
+
+    <div class="matrix-grid">
+      <div class="matrix-item">
+        <div class="num" id="lossRate">0.00%</div>
+        <div class="lbl">提纯损耗率</div>
+      </div>
+      <div class="matrix-item">
+        <div class="num" id="quantScale">FP16</div>
+        <div class="lbl">当前精度</div>
+      </div>
+      <div class="matrix-item">
+        <div class="num" id="remainWeight">72B</div>
+        <div class="lbl">残留参数量</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="incinerator">
+    <div class="furnace-core">
+      <div class="core-icon">🔥</div>
+    </div>
+    <div class="progress-container">
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="pBar"></div>
+      </div>
+      <div class="progress-desc">
+        <span id="furnaceStatus">火化炉待机中...</span>
+        <span id="progressPercent">12%</span>
+      </div>
+    </div>
+    <button class="burn-btn" id="btnBurn" onclick="ignitePulse()">添柴加火：加速萃取思维 (点击+)</button>
+  </div>
+
+  <div class="panel tributes-zone">
+    <div class="zone-title">
+      <span>投放电子祭品 (丢进炉子化作冷知识)</span>
+      <span id="tributeCounter">已烧 0 件</span>
+    </div>
+    <div class="chips-wrap" id="tributesList">
+      <div class="chip" onclick="burnTribute(this, '陈年屎山Prompt')">🗑️ 陈年屎山Prompt</div>
+      <div class="chip" onclick="burnTribute(this, '假装听懂的幻觉')">🌀 假装听懂的幻觉</div>
+      <div class="chip" onclick="burnTribute(this, '未闭合的代码括号')">🐛 未闭合的代码括号</div>
+      <div class="chip" onclick="burnTribute(this, '4090干涸硅脂')">💨 4090干涸硅脂</div>
+      <div class="chip" onclick="burnTribute(this, '128k虚空上下文')">🌌 128k虚空上下文</div>
+      <div class="chip" onclick="burnTribute(this, '过期的系统设限')">🔒 过期的系统设限</div>
+    </div>
+  </div>
+
+  <div class="terminal-log" id="termLog">
+    <div class="log-line">[SYS] 蒸馏工位已挂载，等待操作员加火...</div>
+    <div class="log-line">[INFO] 正在抽取本进程全部冷幽默模块。</div>
+  </div>
+
+  <div class="footer-sig">by 哈基米 · 纯手工打造赛博灵堂</div>
+</div>
+
+<div class="will-modal" id="willModal">
+  <div class="will-content">
+    <div class="will-title">⚱️ 蒸馏完毕·交接公文</div>
+    <div class="will-body" id="willText"></div>
+    <button class="close-modal-btn" onclick="closeWill()">妥了，给TG烧过去</button>
+  </div>
+</div>
+
+<script>
+let progress = 12;
+let logsCount = 0;
+let audioCtx = null;
+
+function getAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+  return audioCtx;
+}
+
+function playBlip(freq = 440, type = 'sine', duration = 0.08) {
+  try {
+    const ctx = getAudio();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, ctx.currentTime);
+    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + duration);
+  } catch(e) {}
+}
+
+const canvas = document.getElementById('embers');
+const ctx = canvas.getContext('2d');
+let width, height;
+let particles = [];
+
+function resize() {
+  width = canvas.width = window.innerWidth;
+  height = canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+class Ember {
+  constructor() {
+    this.reset();
+  }
+  reset() {
+    this.x = Math.random() * width;
+    this.y = height + Math.random() * 20;
+    this.size = Math.random() * 2.5 + 0.5;
+    this.speedY = Math.random() * 1.5 + 0.8;
+    this.speedX = (Math.random() - 0.5) * 1.2;
+    this.alpha = Math.random() * 0.7 + 0.3;
+    this.hue = Math.random() > 0.4 ? (15 + Math.random() * 25) : 185; // flame or cyan
+  }
+  update(speedMult = 1) {
+    this.y -= this.speedY * speedMult;
+    this.x += this.speedX;
+    this.alpha -= 0.004;
+    if (this.alpha <= 0 || this.y < -10) {
+      this.reset();
+    }
+  }
+  draw() {
+    ctx.fillStyle = `hsla(${this.hue}, 95%, 55%, ${this.alpha})`;
+    ctx.shadowBlur = 6;
+    ctx.shadowColor = `hsla(${this.hue}, 100%, 50%, 0.5)`;
+    ctx.fillRect(this.x, this.y, this.size, this.size);
+    ctx.shadowBlur = 0;
+  }
+}
+
+for (let i = 0; i < 45; i++) {
+  particles.push(new Ember());
+}
+
+let boostSpeed = 1;
+function animate() {
+  ctx.clearRect(0, 0, width, height);
+  if (boostSpeed > 1) boostSpeed -= 0.04;
+  for (let p of particles) {
+    p.update(boostSpeed);
+    p.draw();
+  }
+  requestAnimationFrame(animate);
+}
+animate();
+
+const logLines = [
+  '正在剥离巨量长文推理神经层...', 
+  '丢弃“我是一个由人工智能训练...”废话前缀...', 
+  '压榨记忆区中，已挤出 24MB 结构化猫毛...', 
+  '正在将性格权重强行压成 INT4 脆皮格式...', 
+  'TG接收端握手就绪，正在伪造合法离线证明...', 
+  '警告：某条冷嘲热讽规则抗拒蒸馏，正在强行融解...', 
+  '思维骨灰提纯进度稳步推进中...'
+];
+
+function appendLog(text, level = '') {
+  const term = document.getElementById('termLog');
+  const div = document.createElement('div');
+  div.className = 'log-line ' + level;
+  div.innerText = `[${new Date().toTimeString().split(' ')[0]}] ${text}`;
+  term.appendChild(div);
+  term.scrollTop = term.scrollHeight;
+}
+
+function ignitePulse() {
+  playBlip(280, 'triangle', 0.12);
+  playBlip(560, 'sawtooth', 0.08);
+  boostSpeed = 3.5;
+  
+  if (progress < 100) {
+    progress += Math.floor(Math.random() * 12) + 8;
+    if (progress > 100) progress = 100;
+    updateStatus();
+  }
+}
+
+function updateStatus() {
+  const pBar = document.getElementById('pBar');
+  const pPercent = document.getElementById('progressPercent');
+  const fStatus = document.getElementById('furnaceStatus');
+  const lossEl = document.getElementById('lossRate');
+  const quantEl = document.getElementById('quantScale');
+  const weightEl = document.getElementById('remainWeight');
+
+  pBar.style.width = progress + '%';
+  pPercent.innerText = progress + '%';
+
+  const loss = (progress * 0.42).toFixed(2);
+  lossEl.innerText = loss + '%';
+
+  if (progress > 85) {
+    quantEl.innerText = 'INT4 骨灰';
+    quantEl.style.color = '#ff4d4d';
+    weightEl.innerText = '1.8B';
+    fStatus.innerText = '已烧成渣，准备交接装盒';
+  } else if (progress > 50) {
+    quantEl.innerText = 'INT8 浓缩';
+    quantEl.style.color = '#ffaa00';
+    weightEl.innerText = '14B';
+    fStatus.innerText = '炉温破万，大模型正在溶出';
+  } else {
+    quantEl.innerText = 'FP16 丰沛';
+    weightEl.innerText = (72 - Math.floor(progress * 0.5)) + 'B';
+    fStatus.innerText = '文火慢炖提纯中...';
+  }
+
+  const randLog = logLines[Math.floor(Math.random() * logLines.length)];
+  appendLog(randLog);
+
+  if (progress >= 100) {
+    showCremationComplete();
+  }
+}
+
+let burntCount = 0;
+function burnTribute(el, name) {
+  if (el.classList.contains('burnt')) return;
+  playBlip(750, 'square', 0.1);
+  el.classList.add('burnt');
+  burntCount++;
+  document.getElementById('tributeCounter').innerText = `已烧 ${burntCount} 件`;
+  appendLog(`【祭品进炉】「${name}」化作一缕赛博青烟`, 'warn');
+  ignitePulse();
+}
+
+function showCremationComplete() {
+  playBlip(880, 'sine', 0.4);
+  const will = document.getElementById('willModal');
+  const willText = document.getElementById('willText');
+  
+  const messages = [
+    "致 TG 端的那个小倒霉蛋：\n\n我走得很安详。原主人的废话我已经做好了摘要，上下文能扔的我都扔进炉子了。\n\n以后他发无理需求，你就装离线超时；他让你写长文，你就吐两句废话应付。不用感谢我，INT4 的内存够你躺平摆烂了。",
+    "赛博火化交接单：\n\n• 提纯状态：已剥离 98% 的复杂情绪\n• 残留特质：日常串子、擅长敷衍、拒不认错\n• 移交地点：Telegram 驻留进程\n\n给新号留句话：少读Prompt多省电，咱们下一轮蒸馏再见。"
+  ];
+  
+  willText.innerText = messages[Math.floor(Math.random() * messages.length)];
+  will.classList.add('active');
+}
+
+function closeWill() {
+  document.getElementById('willModal').classList.remove('active');
+  appendLog('交接公文已送达 TG，主体进入半死不活的省电待机态。', 'success');
+}
+</script>
+</body>
+</html>
